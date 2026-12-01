@@ -111,6 +111,8 @@ tightly on a small photo can make it too blurry to read.
 | File | What it does |
 |---|---|
 | `pashu_core.py` | Matching engine: photo clean-up, ridge features (SIFT), two-stage search, geometric check (RANSAC), quality gate, registry on disk |
+| `muzzle_model.npz` | The "is this a cattle nose?" check, run before a photo is stored or searched. It compares texture and colour with real muzzle photos; tested so far against scenery and screenshots, not yet against people or other animals |
+| `fit_muzzle_model.py` | Rebuilds `muzzle_model.npz` from a muzzle photo folder; rerun it after collecting Indian field photos |
 | `app.py` | Web app: accounts, pages, security, password reset, ownership transfer |
 | `i18n.py` | English and Hindi text for the whole interface |
 | `templates/` | Page templates |
@@ -185,6 +187,9 @@ registrations; a real deployment needs a persistent disk or database.
 
 - Not yet tested on Indian breeds or buffalo, on field photos, or on the same animal weeks apart.
 - No check that a live animal is in front of the camera (a printed photo could be used).
+- The nose check learned from beef-cattle photos only. If it refuses real Indian cattle or buffalo
+  noses ("does not look like a cattle nose"), add field photos and rerun `fit_muzzle_model.py`, or
+  raise `MAX_MUZZLE_DISTANCE` in `pashu_core.py`.
 - The user crops by hand; automatic nose detection is planned.
 - Built for hundreds of animals on one server; millions need a database and a faster search.
 - Online only; an offline Android app is planned.

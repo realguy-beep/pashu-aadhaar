@@ -14,6 +14,13 @@ MAX_FEATURES = 1200
 RATIO = 0.75
 DEFAULT_THRESHOLD = 15
 MAX_PIXELS = 40_000_000
+# Same-nose matches on the public dataset scale 0.82-1.24; this leaves room for cropping
+# differences while refusing squashed fits between different animals.
+MIN_SCALE, MAX_SCALE = 0.75, 1.33
+# "Does this look like a cattle nose?" A one-class model of muzzle texture and colour, fitted
+# by fit_muzzle_model.py on the public muzzle dataset. Distance above this = not a muzzle.
+MUZZLE_MODEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "muzzle_model.npz")
+MAX_MUZZLE_DISTANCE = 8.0
 COW_ID = re.compile(r"^PA-[0-9A-F]{8}$")
 
 _sift = cv2.SIFT_create(nfeatures=MAX_FEATURES)
@@ -60,14 +67,26 @@ def match(feat_a, feat_b, return_pairs=False):
         return (0, []) if return_pairs else 0
     knn = _flann.knnMatch(da, db, k=2)
     good = [p[0] for p in knn if len(p) == 2 and p[0].distance < RATIO * p[1].distance]
+    # One-to-one: many query points pointing at the same gallery point is not evidence of a
+    # match (flat or repetitive images do this), so keep only the best match per gallery point.
+    best = {}
+    for m in good:
+        if m.trainIdx not in best or m.distance < best[m.trainIdx].distance:
+            best[m.trainIdx] = m
+    good = list(best.values())
     if len(good) < 6:
         return (0, []) if return_pairs else 0
     src = pa[[m.queryIdx for m in good]]
     dst = pb[[m.trainIdx for m in good]]
-    _, mask = cv2.estimateAffinePartial2D(src, dst, method=cv2.RANSAC,
+    M, mask = cv2.estimateAffinePartial2D(src, dst, method=cv2.RANSAC,
                                           ransacReprojThreshold=6.0,
                                           maxIters=2000, confidence=0.99)
-    if mask is None:
+    if mask is None or M is None:
+        return (0, []) if return_pairs else 0
+    # Two crops of the same nose differ by a modest zoom. A transform that shrinks everything
+    # to a point (scale near 0) or blows it up is a degenerate fit, not a match.
+    scale = float(np.hypot(M[0, 0], M[1, 0]))
+    if not MIN_SCALE <= scale <= MAX_SCALE:
         return (0, []) if return_pairs else 0
     mask = mask.ravel().astype(bool)
     inliers = int(mask.sum())
@@ -156,6 +175,62 @@ MIN_SHARPNESS = 8.0
 MIN_BRIGHT, MAX_BRIGHT = 35, 225
 
 
+def _lbp_hist(g, r):
+    g = g.astype(np.int16)
+    h, w = g.shape
+    c = g[r:h - r, r:w - r]
+    code = np.zeros(c.shape, np.uint8)
+    for k, (dy, dx) in enumerate([(-r, -r), (-r, 0), (-r, r), (0, r),
+                                  (r, r), (r, 0), (r, -r), (0, -r)]):
+        code |= (g[r + dy:h - r + dy, r + dx:w - r + dx] >= c).astype(np.uint8) << k
+    bits = np.unpackbits(code[..., None], axis=-1)
+    trans = np.abs(np.diff(np.concatenate([bits, bits[..., :1]], -1).astype(np.int8),
+                           axis=-1)).sum(-1)
+    lab = np.where(trans <= 2, bits.sum(-1), 9)
+    return np.bincount(lab.ravel(), minlength=10) / lab.size
+
+
+def muzzle_features(img):
+    """Texture (LBP at 3 radii, edge directions, evenness) and colour of the centre square."""
+    h, w = img.shape[:2]
+    s = min(h, w)
+    sq = img[(h - s) // 2:(h - s) // 2 + s, (w - s) // 2:(w - s) // 2 + s]
+    sq = cv2.resize(sq, (160, 160), interpolation=cv2.INTER_AREA)
+    if sq.ndim == 2:
+        sq = cv2.cvtColor(sq, cv2.COLOR_GRAY2BGR)
+    g = _clahe.apply(cv2.cvtColor(sq, cv2.COLOR_BGR2GRAY))
+    sat = cv2.cvtColor(sq, cv2.COLOR_BGR2HSV)[..., 1].astype(float) / 255
+    gx = cv2.Sobel(g, cv2.CV_32F, 1, 0)
+    gy = cv2.Sobel(g, cv2.CV_32F, 0, 1)
+    mag, ang = cv2.cartToPolar(gx, gy)
+    hist = np.bincount(((ang % np.pi) / np.pi * 8).astype(int).ravel() % 8,
+                       weights=mag.ravel(), minlength=8)
+    hist = hist / (hist.sum() + 1e-9)
+    tiles = np.array([mag[i:i + 40, j:j + 40].mean() for i in range(0, 160, 40)
+                      for j in range(0, 160, 40)])
+    parts = [_lbp_hist(g, 1), _lbp_hist(g, 2), _lbp_hist(g, 4),
+             [sat.mean(), sat.std(), np.percentile(sat, 90)],
+             [-(hist * np.log(hist + 1e-9)).sum(), hist.max()],
+             [np.log1p(tiles.mean()), tiles.std() / (tiles.mean() + 1e-6)]]
+    return np.concatenate([np.ravel(p) for p in parts]).astype(np.float64)
+
+
+_muzzle = None
+
+
+def muzzle_distance(img):
+    """How far the photo is from a typical cattle nose (about 7 or less for real muzzles)."""
+    global _muzzle
+    if _muzzle is None:
+        if not os.path.isfile(MUZZLE_MODEL):
+            return 0.0
+        z = np.load(MUZZLE_MODEL, allow_pickle=False)
+        _muzzle = (z["mu"], z["inv"])
+    mu, inv = _muzzle
+    x = muzzle_features(img) - mu
+    return float(np.sqrt(max(x @ inv @ x, 0.0)))
+
+
 def check_quality(img, n_keypoints):
     h, w = img.shape[:2]
     s = min(h, w)
@@ -169,6 +244,8 @@ def check_quality(img, n_keypoints):
         return "bright"
     if cv2.Laplacian(g, cv2.CV_64F).var() < MIN_SHARPNESS:
         return "blurry"
+    if muzzle_distance(img) > MAX_MUZZLE_DISTANCE:
+        return "not_muzzle"
     if n_keypoints < MIN_KEYPOINTS:
         return "far"
     return None

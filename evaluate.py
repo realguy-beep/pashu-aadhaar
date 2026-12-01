@@ -116,7 +116,7 @@ def main():
     print(f"Suggested threshold: {best_t}  (set DEFAULT_THRESHOLD in pashu_core.py)")
     print(f"Average time per search: {dt * 1000:.0f} ms against {len(gallery.items)} photos")
     if a.quality:
-        print(f"Photos the app would ask to retake (blur/dark/too far): "
+        print(f"Photos the app would ask to retake (blur/dark/too far/not a nose): "
               f"{retakes}/{len(tests)} ({100 * retakes / max(len(tests), 1):.1f}%)")
 
 

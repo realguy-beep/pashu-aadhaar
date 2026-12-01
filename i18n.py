@@ -263,6 +263,8 @@ STRINGS = {
     "q_dark": ("too dark, take it in daylight", "बहुत अंधेरा है, दिन की रोशनी में लें"),
     "q_bright": ("too bright, avoid glare and direct flash", "बहुत चमक है, सीधी फ्लैश से बचें"),
     "q_blurry": ("blurry, hold steady and retake", "धुंधली है, स्थिर हाथ से दोबारा लें"),
+    "q_not_muzzle": ("this does not look like a cattle nose, photograph the animal's nose up close",
+                     "यह पशु की नाक नहीं लगती, पशु की नाक की पास से फ़ोटो लें"),
     "q_far": ("nose pattern not visible, move closer so the nose fills the box", "नाक का पैटर्न नहीं दिख रहा, पास से लें"),
 
     "sp_Cow": ("Cow", "गाय"),
