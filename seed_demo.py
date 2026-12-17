@@ -10,15 +10,9 @@ import pashu_core as pc
 HERE = os.path.dirname(os.path.abspath(__file__))
 N_COWS = 20
 
-OWNERS = ["Ramesh Patel", "Sunita Devi", "Harpal Singh", "Lakshmi Bai", "Mohan Yadav",
-          "Geeta Chaudhary", "Babulal Meena", "Kavita Rathore", "Suresh Gowda", "Anita Kumari",
-          "Bhola Prasad", "Rekha Jat", "Govind Ahir", "Shanti Bhil", "Dinesh Rabari",
-          "Pushpa Thakur", "Rajendra Gurjar", "Meera Solanki", "Vikram Choudhary", "Sarita Mali"]
-VILLAGES = ["Anand, Gujarat", "Bikaner, Rajasthan", "Ludhiana, Punjab", "Karnal, Haryana",
-            "Mathura, UP", "Junagadh, Gujarat", "Hisar, Haryana", "Mandya, Karnataka",
-            "Nagaur, Rajasthan", "Sitapur, UP"]
-BREEDS = ["Gir", "Sahiwal", "Tharparkar", "Rathi", "Kankrej", "Hallikar", "HF cross",
-          "Jersey cross", "Red Sindhi", "Hariana"]
+OWNERS = ["Bhupen Das", "Anima Bora", "Hemanta Kalita", "Rupjyoti Saikia", "Dipali Gogoi", "Pranab Baruah", "Junali Hazarika", "Mukut Nath", "Rina Deka", "Abdul Hakim", "Bina Borah", "Jiten Rabha", "Lakhi Boro", "Monuj Medhi", "Pallabi Sarma", "Dulal Mili", "Kabita Pegu", "Nirmal Tamuli", "Rashida Begum", "Tarun Mahanta"]
+VILLAGES = ["Hajo, Kamrup", "Raha, Nagaon", "Barpeta Road, Barpeta", "Titabor, Jorhat", "Moran, Dibrugarh", "Mangaldai, Darrang", "Bokakhat, Golaghat", "Rangia, Kamrup", "Dhekiajuli, Sonitpur", "Bilasipara, Dhubri"]
+BREEDS = ["Lakhimi", "Assam Local", "Jersey cross", "HF cross", "Lakhimi", "Sahiwal cross", "Assam Local", "Jersey cross", "Lakhimi", "Red Sindhi cross"]
 INSURANCE = ["Insured", "Insured", "Not insured", "Claim pending"]
 
 
@@ -75,7 +69,7 @@ def main(root):
     for cow in unregistered:
         cv2.imwrite(os.path.join(out, "unregistered", f"unknown_{cow}.jpg"), small(photos(root, cow)[0], 800))
     for j, p in enumerate(photos(root, "cattle_4454")[-3:]):
-        cv2.imwrite(os.path.join(out, "duplicate", f"same_as_Ramesh_{j + 1}.jpg"), small(p, 800))
+        cv2.imwrite(os.path.join(out, "duplicate", f"same_as_{OWNERS[0].split()[0]}_{j + 1}.jpg"), small(p, 800))
     print(f"\nDemo registry: {len(reg)} cows in demo_db/, test photos in demo_photos/")
 
 

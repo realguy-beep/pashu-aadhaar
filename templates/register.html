@@ -47,7 +47,7 @@
         <div><label for="species">{{ t('animal') }}</label>
           <select id="species" name="species">{% for o in species_opts %}<option value="{{ o }}" {{ 'selected' if form.species == o }}>{{ o|species }}</option>{% endfor %}</select></div>
         <div><label for="breed">{{ t('breed') }}</label>
-          <input id="breed" type="text" name="breed" maxlength="120" placeholder="Gir, Sahiwal, Murrah, HF cross" value="{{ form.breed or '' }}"></div>
+          <input id="breed" type="text" name="breed" maxlength="120" placeholder="Lakhimi, Assam Local, Jersey cross, HF cross" value="{{ form.breed or '' }}"></div>
         <div><label for="tag">{{ t('ear_tag_opt') }}</label>
           <input id="tag" type="text" name="tag" maxlength="120" value="{{ form.tag or '' }}"></div>
         <div><label for="insurance">{{ t('insurance_status') }}</label>

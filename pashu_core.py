@@ -17,6 +17,9 @@ MAX_PIXELS = 40_000_000
 # Same-nose matches on the public dataset scale 0.82-1.24; this leaves room for cropping
 # differences while refusing squashed fits between different animals.
 MIN_SCALE, MAX_SCALE = 0.75, 1.33
+# Matched points must cover this share of the photo. Real nose matches cover 13-100%
+# (median 82%); a watermark or text shared by two photos of different cows covers under 6%.
+MIN_SPREAD = 0.10
 # "Does this look like a cattle nose?" A one-class model of muzzle texture and colour, fitted
 # by fit_muzzle_model.py on the public muzzle dataset. Distance above this = not a muzzle.
 MUZZLE_MODEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "muzzle_model.npz")
@@ -90,6 +93,8 @@ def match(feat_a, feat_b, return_pairs=False):
         return (0, []) if return_pairs else 0
     mask = mask.ravel().astype(bool)
     inliers = int(mask.sum())
+    if inliers >= 3 and cv2.contourArea(cv2.convexHull(src[mask])) < MIN_SPREAD * IMG_SIZE ** 2:
+        return (0, []) if return_pairs else 0
     if return_pairs:
         pairs = [(tuple(src[i]), tuple(dst[i])) for i in np.where(mask)[0]]
         return inliers, pairs

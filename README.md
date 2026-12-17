@@ -79,9 +79,9 @@ Every reset signs the account out on all devices.
 A fresh install loads 20 demo cows (owners and villages are fictional; the nose photos come from
 the public dataset below). Sign in as the administrator, then:
 
-- **Identify** with `demo_photos/registered/PA-5C738588_Ramesh_1.jpg`: match, Ramesh Patel's cow
+- **Identify** with `demo_photos/registered/PA-5C738588_Bhupen_1.jpg`: match, Bhupen Das's cow
 - **Identify** with any photo in `demo_photos/unregistered/`: Not registered
-- **Register** with `demo_photos/duplicate/same_as_Ramesh_1.jpg`: duplicate blocked
+- **Register** with `demo_photos/duplicate/same_as_Bhupen_1.jpg`: duplicate blocked
 - **Identify** with `demo_photos/retake/blurry_1.jpg`: asks for a retake
 
 In the crop dialog, leave the box at its default size for these small demo photos; zooming in
@@ -137,7 +137,7 @@ It prints rank-1 accuracy, correct identification and wrong acceptance at severa
 the search time. Set `DEFAULT_THRESHOLD` in `pashu_core.py` to the suggested value.
 
 > **Results** (100 registered cattle, 168 never registered, 632 test photos, threshold 15):
-> rank-1 accuracy 97.4%, correct identification 96.7%, 128 ms per search, about 6% of photos sent
+> rank-1 accuracy 97.1%, correct identification 96.7%, 125 ms per search, about 6% of photos sent
 > back for a retake. All 4 apparent errors were the same animal filed under two IDs in the dataset
 > itself (4451/4454 and 5407/6011), so there were no genuine false matches. Use `--show-errors` to
 > list them.
